@@ -7,7 +7,8 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # URL of the MLflow serving endpoint
-url = "http://localhost:80/invocations"
+#url = "http://localhost:80/invocations"
+url = "http://localhost:5001/invocations"
 
 # Headers for the HTTP request, specifying JSON content
 headers = {

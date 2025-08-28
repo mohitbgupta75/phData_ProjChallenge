@@ -6,7 +6,7 @@ from typing import Tuple
 
 import pandas as pd
 import pandas 
-from sklearn import model_selection, neighbors, pipeline, preprocessing, ensemble
+from sklearn import model_selection, neighbors, pipeline, preprocessing, ensemble, metrics
 from mlflow.pyfunc import PythonModel, PythonModelContext
 from datetime import datetime
 
@@ -152,6 +152,34 @@ def main():
         ensemble.RandomForestRegressor(n_estimators=100, random_state=42)
     ).fit(x_train, y_train)
 
+    # ---- Evaluate performance ----
+    def evaluate(model, name):
+
+        y_pred_train = model.predict(x_train)
+        r2_train = metrics.r2_score(y_train, y_pred_train)
+        rmse_train = metrics.mean_squared_error(y_train, y_pred_train, squared=False)
+        mae_train = metrics.mean_absolute_error(y_train, y_pred_train)
+
+        print(f"\n{name} training performance -------------:")
+        print(f"  R2   = {r2_train:.3f}")
+        print(f"  RMSE = {rmse_train:.3f}")
+        print(f"  MAE  = {mae_train:.3f}")        
+
+        y_pred = model.predict(_x_test)
+        r2 = metrics.r2_score(_y_test, y_pred)
+        rmse = metrics.mean_squared_error(_y_test, y_pred, squared=False)
+        mae = metrics.mean_absolute_error(_y_test, y_pred)
+
+        print(f"\n{name} performance:")
+        print(f"  R2   = {r2:.3f}")
+        print(f"  RMSE = {rmse:.3f}")
+        print(f"  MAE  = {mae:.3f}")
+
+        # Log metrics to MLflow
+        mlflow.log_metric(f"{name}_r2", r2)
+        mlflow.log_metric(f"{name}_rmse", rmse)
+        mlflow.log_metric(f"{name}_mae", mae)
+
     output_dir = pathlib.Path(OUTPUT_DIR)
     output_dir.mkdir(exist_ok=True)
     
@@ -171,6 +199,9 @@ def main():
     #mlflow.set_tracking_uri("file:./mlruns")
     #mlflow.set_experiment("housing_price_prediction")
 
+    evaluate(knn_model, "knn")
+    evaluate(rf_model, "rf")    
+
     mlflow.pyfunc.log_model(
         python_model=HousePricePredictor(),
         artifacts={
@@ -181,6 +212,8 @@ def main():
         artifact_path="model", # artifact_path="model",
         registered_model_name="sound_realty_housing_model"
     )    
+
+
 
 
 if __name__ == "__main__":
