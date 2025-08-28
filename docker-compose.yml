@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  # ML model service (3 replicas)
+  housing-model:
+    image: house-price-predictor:latest
+    deploy:
+      replicas: 3              # run 3 replicas
+      update_config:
+        parallelism: 1         # roll them out one by one
+        order: start-first     # new starts before old stops (zero downtime)
+    ports:
+      - "5001"                 # expose internal port for Nginx
+    networks:
+      - modelnet
+
+  # Load balancer (entrypoint)
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"                # external API port
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - housing-model
+    networks:
+      - modelnet
+
+networks:
+  modelnet:
+    driver: bridge
